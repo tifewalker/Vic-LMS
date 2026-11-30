@@ -40,6 +40,7 @@ export function ClassList({
                 {c.title}
               </a>
               {c.topic ? <span className="block text-ui-xs font-semibold text-ink-muted">{c.topic}</span> : null}
+              {c.facilitator ? <span className="block text-ui-xs text-ink-muted">With {c.facilitator}</span> : null}
               <span className="block text-ui-xs text-ink-muted">
                 {formatClassTime(c.starts_at, c.ends_at)}
                 {showProgramme && c.programme ? ` · ${c.programme.title}` : ""}

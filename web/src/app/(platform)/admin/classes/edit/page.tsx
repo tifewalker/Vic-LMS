@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ClassForm } from "@/components/platform/ClassForm";
+import { ClassTutors } from "@/components/platform/ClassTutors";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { Notice } from "@/components/ui/Notice";
@@ -57,6 +58,7 @@ function EditClass() {
       <div className="mt-8">
         <ClassForm existing={cls} topics={cls.programme?.outline ?? []} onSaved={() => toast("Class saved.")} />
       </div>
+      <ClassTutors classId={cls.id} initial={cls.tutors ?? []} />
       <div className="mt-12 flex flex-wrap items-center justify-between gap-6 border-t border-line pt-6">
         <a href={back} className="text-ui-sm font-semibold text-accent-strong underline decoration-accent/40 underline-offset-[0.22em] hover:decoration-accent-strong">
           Back to the course

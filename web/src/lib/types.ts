@@ -17,7 +17,11 @@ export type ClassItem = {
   status: "scheduled" | "live" | "ended";
   /** The course outline topic this class covers, if set. */
   topic: string | null;
+  /** Who leads the class, as printed on the timetable. Everyone sees it. */
+  facilitator: string | null;
   programme?: { id?: string; title: string; outline?: string[] } | null;
+  /** Tutor accounts attached to the class. Only in the admin class response. */
+  tutors?: { id: string; full_name: string; email: string; tutor_id: string }[];
   /** Only in tutor and admin responses. */
   zoom_url?: string | null;
   zoom_passcode?: string | null;

@@ -64,9 +64,9 @@ remindersRouter.get("/calendar/:file", limited(300), async (req, res) => {
 
   // From two months back, so recent classes stay visible, up to the end of the programme.
   const from = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString();
-  let classes: { id: string; title: string; topic: string | null; starts_at: string; ends_at: string; programme: unknown }[] = [];
+  let classes: { id: string; title: string; topic: string | null; facilitator: string | null; starts_at: string; ends_at: string; programme: unknown }[] = [];
   if (programmeIds === null || programmeIds.length) {
-    let q = admin.from("classes").select("id, title, topic, starts_at, ends_at, programme:programmes(title)").gte("ends_at", from).order("starts_at").limit(1000);
+    let q = admin.from("classes").select("id, title, topic, facilitator, starts_at, ends_at, programme:programmes(title)").gte("ends_at", from).order("starts_at").limit(1000);
     if (programmeIds) q = q.in("programme_id", programmeIds);
     const { data, error } = await q;
     if (error) return res.status(500).type("text/plain").send("Could not load the timetable.");
@@ -83,7 +83,7 @@ remindersRouter.get("/calendar/:file", limited(300), async (req, res) => {
         start: c.starts_at,
         end: c.ends_at,
         title: c.title,
-        description: [course, c.topic && `Topic: ${c.topic}`, `Open the class: ${link}`].filter(Boolean).join("\n"),
+        description: [course, c.topic && `Topic: ${c.topic}`, c.facilitator && `Tutor or facilitator: ${c.facilitator}`, `Open the class: ${link}`].filter(Boolean).join("\n"),
         url: link,
         alarmMinutes: REMINDER_MINUTES,
       };

@@ -46,7 +46,7 @@ export const site = {
   },
 } as const;
 
-/** "OAUSTECH in partnership with Crystal Entrepreneurship Centre": the school leads, Crystal is its partner (client, 25 November 2026). */
-export const partnershipLine = `${site.institution.shortName} in partnership with ${site.operator.name}`;
+/** "Olusegun Agagu University of Science and Technology in collaboration with Crystal Entrepreneurship Centre": the organisers, as the client asked them written (30 November 2026). */
+export const partnershipLine = `${site.institution.name} in collaboration with ${site.operator.name}`;
 
 export type Site = typeof site;

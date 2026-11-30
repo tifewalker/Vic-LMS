@@ -49,6 +49,7 @@ function NextClass({ c }: { c: ClassItem | null }) {
       </h2>
       <p className="mt-2 text-ui-md text-ink">{formatClassTime(c.starts_at, c.ends_at)}</p>
       {c.programme ? <p className="text-ui-sm text-ink-muted">{c.programme.title}</p> : null}
+      {c.facilitator ? <p className="text-ui-sm text-ink-muted">With {c.facilitator}</p> : null}
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
         {live && c.youtube_url ? (
           <ButtonLink href={`/class/?id=${c.id}`} className="h-12 px-6 text-ui-md">

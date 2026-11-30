@@ -276,6 +276,8 @@ const classFields = z.object({
     status: z.enum(["scheduled", "live", "ended"]).optional(),
     /** The course outline topic this class covers. Empty means none. */
     topic: z.string().trim().max(200).transform((v) => v || null).optional(),
+    /** Who leads the class, as printed on the timetable (for example "Dr. A. B. Name" or "M&E Officer"). */
+    facilitator: z.string().trim().max(300).transform((v) => v || null).optional(),
     live_mode: z.enum(["realtime", "light"]).optional(),
     zoom_url: url.optional(),
     zoom_passcode: z.string().trim().max(100).optional(),
@@ -310,12 +312,13 @@ programmesRouter.post("/programmes/:id/classes", async (req, res) => {
 programmesRouter.get("/classes/:id", async (req, res) => {
   const id = idParam(req.params.id, res, "Class not found.");
   if (!id) return;
-  const [{ data: cls }, { data: links }] = await Promise.all([
+  const [{ data: cls }, { data: links }, tutors] = await Promise.all([
     admin.from("classes").select(`${CLASS_COLUMNS}, programme:programmes(id, title, outline)`).eq("id", id).maybeSingle(),
     admin.from("class_tutor_links").select("zoom_url, zoom_passcode").eq("class_id", id).maybeSingle(),
+    classTutors(id),
   ]);
   if (!cls) return res.status(404).json({ error: "Class not found." });
-  res.json({ class: { ...cls, zoom_url: links?.zoom_url ?? null, zoom_passcode: links?.zoom_passcode ?? null } });
+  res.json({ class: { ...cls, zoom_url: links?.zoom_url ?? null, zoom_passcode: links?.zoom_passcode ?? null, tutors } });
 });
 
 programmesRouter.patch("/classes/:id", async (req, res) => {
@@ -340,4 +343,70 @@ programmesRouter.delete("/classes/:id", async (req, res) => {
   if (!id) return;
   await admin.from("classes").delete().eq("id", id);
   res.json({ removed: true });
+});
+
+/* ---------- Tutors of a class ---------- */
+
+type ClassTutor = { id: string; full_name: string; email: string; tutor_id: string };
+
+/** The tutors attached to a class, by name. */
+export async function classTutors(classId: string): Promise<ClassTutor[]> {
+  const { data } = await admin.from("class_tutors").select("tutor:tutors!inner(tutor_id, profile:profiles!inner(id, full_name, email))").eq("class_id", classId);
+  return (data ?? [])
+    .map((r) => {
+      const t = embed<{ tutor_id: string; profile: unknown }>(r.tutor);
+      const p = embed<{ id: string; full_name: string; email: string }>(t.profile);
+      return { id: p.id, full_name: p.full_name, email: p.email, tutor_id: t.tutor_id };
+    })
+    .sort((a, b) => a.full_name.localeCompare(b.full_name));
+}
+
+/** Attaches tutors to a class, and to its course so they can open it. Returns how many were attached. */
+export async function attachClassTutors(classId: string, programmeId: string, tutorIds: string[]): Promise<number | { error: string }> {
+  const { data: real } = await admin.from("tutors").select("profile_id").in("profile_id", tutorIds);
+  const valid = (real ?? []).map((r) => r.profile_id);
+  if (!valid.length) return 0;
+  const course = await admin
+    .from("programme_tutors")
+    .upsert(valid.map((tutor_id) => ({ programme_id: programmeId, tutor_id })), { onConflict: "programme_id,tutor_id", ignoreDuplicates: true });
+  if (course.error) return { error: "Could not add the tutors to the course." };
+  const { error } = await admin
+    .from("class_tutors")
+    .upsert(valid.map((tutor_id) => ({ class_id: classId, tutor_id })), { onConflict: "class_id,tutor_id", ignoreDuplicates: true });
+  if (error) return { error: "Could not attach the tutors." };
+  return valid.length;
+}
+
+/** Every active tutor not yet attached to this class, for the picker on the class page. */
+programmesRouter.get("/classes/:id/tutor-options", async (req, res) => {
+  const id = idParam(req.params.id, res, "Class not found.");
+  if (!id) return;
+  const [{ data: attached }, { data, error }] = await Promise.all([
+    admin.from("class_tutors").select("tutor_id").eq("class_id", id),
+    admin.from("profiles").select("id, full_name, email").eq("role", "tutor").neq("status", "suspended").order("full_name").limit(500),
+  ]);
+  if (error) return res.status(500).json({ error: "Could not load the tutors." });
+  const taken = new Set((attached ?? []).map((r) => r.tutor_id));
+  res.json({ tutors: data.filter((p) => !taken.has(p.id)) });
+});
+
+programmesRouter.post("/classes/:id/tutors", async (req, res) => {
+  const id = idParam(req.params.id, res, "Class not found.");
+  if (!id) return;
+  const body = z.object({ tutor_ids: idList }).safeParse(req.body);
+  if (!body.success) return res.status(400).json({ error: zodMessage(body.error) });
+  const { data: cls } = await admin.from("classes").select("programme_id").eq("id", id).maybeSingle();
+  if (!cls) return res.status(404).json({ error: "Class not found." });
+  const added = await attachClassTutors(id, cls.programme_id, [...new Set(body.data.tutor_ids)]);
+  if (typeof added !== "number") return res.status(500).json(added);
+  res.json({ added, tutors: await classTutors(id) });
+});
+
+/** Detaches a tutor from one class. They stay on the course; remove them there if needed. */
+programmesRouter.delete("/classes/:id/tutors/:tutorId", async (req, res) => {
+  const id = idParam(req.params.id, res, "Class not found.");
+  const tid = id && idParam(req.params.tutorId, res);
+  if (!id || !tid) return;
+  await admin.from("class_tutors").delete().eq("class_id", id).eq("tutor_id", tid);
+  res.json({ removed: true, tutors: await classTutors(id) });
 });

@@ -21,6 +21,7 @@ type Draft = {
   status: ClassItem["status"];
   live_mode: ClassItem["live_mode"];
   topic: string;
+  facilitator: string;
 };
 
 // A new class starts in the next Wednesday lecture slot (2 pm to 6 pm).
@@ -35,6 +36,7 @@ const fromClass = (c?: ClassItem): Draft => ({
   status: c?.status ?? "scheduled",
   live_mode: c?.live_mode ?? "realtime",
   topic: c?.topic ?? "",
+  facilitator: c?.facilitator ?? "",
 });
 
 /** Create (programmeId) or edit (existing) a class. Admins only; uses the /admin API. topics is the course outline. */
@@ -84,6 +86,13 @@ export function ClassForm({
           ))}
         </SelectField>
       ) : null}
+      <TextField
+        label="Tutor or facilitator"
+        optional
+        hint="Who leads this class, as written on the timetable. Students see it. Attach tutor accounts below the form after saving."
+        value={d.facilitator}
+        onChange={set("facilitator")}
+      />
       <TextArea label="Description" optional rows={3} value={d.description} onChange={set("description")} />
       <div className="grid gap-6 sm:grid-cols-2">
         <TextField label="Starts" type="datetime-local" value={d.starts_at} onChange={set("starts_at")} required />

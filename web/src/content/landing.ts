@@ -311,11 +311,11 @@ export const trainingAreas = {
   ] satisfies TrainingArea[],
 } as const;
 
-/** "Who's behind the programme": OAUSTECH, in partnership with Crystal Entrepreneurship Centre. */
+/** "Who's behind the programme": OAUSTECH, in collaboration with Crystal Entrepreneurship Centre. */
 export const behind = {
   kicker: "About Us",
   heading: "Who's Behind the Programme",
-  intro: "The programme is run by OAUSTECH in partnership with Crystal Entrepreneurship Centre.",
+  intro: "The programme is organised by Olusegun Agagu University of Science and Technology in collaboration with Crystal Entrepreneurship Centre.",
   crystal: {
     heading: "Crystal Entrepreneurship Centre",
     body: "Crystal Entrepreneurship Centre delivers practical training in entrepreneurship and digital skills. Our sessions are hands-on: participants learn by doing, work with real tools and leave with skills they can use straight away. Our partnership with OAUSTECH on this programme builds on that experience. The photos here are from our past trainings.",
@@ -386,7 +386,7 @@ export const finalCta = {
     { term: "Programme", description: "Entrepreneurship, ICT/Digital Skills & Emerging Technologies Training Programme" },
     { term: "Duration", description: "26 Weeks" },
     { term: "Institution", description: "Olusegun Agagu University of Science and Technology (OAUSTECH)" },
-    { term: "In partnership with", description: "Crystal Entrepreneurship Centre" },
+    { term: "In collaboration with", description: "Crystal Entrepreneurship Centre" },
     { term: "Location", description: "Okitipupa, Ondo State, Nigeria" },
   ] satisfies DefinitionItem[],
   enquiriesLabel: "For enquiries",

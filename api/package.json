@@ -11,7 +11,8 @@
     "test": "tsx --test \"src/**/*.test.ts\"",
     "seed:admin": "tsx --env-file-if-exists=.env src/scripts/seed-admin.ts",
     "seed:demo": "tsx --env-file-if-exists=.env src/scripts/seed-demo.ts",
-    "email:test": "tsx --env-file-if-exists=.env src/scripts/email-test.ts"
+    "email:test": "tsx --env-file-if-exists=.env src/scripts/email-test.ts",
+    "schedule:phase1": "tsx --env-file-if-exists=.env src/scripts/schedule-phase1.ts"
   },
   "engines": {
     "node": ">=20.9 <25"

@@ -279,6 +279,7 @@ function LiveClass({ data, reload }: { data: Data; reload: () => void }) {
               <span>{formatClassTime(c.starts_at, c.ends_at)}</span>
               <StatusLabel status={shownStatus} />
             </p>
+            {c.facilitator ? <p className="mt-1 text-ui-sm text-ink-muted">With {c.facilitator}</p> : null}
           </header>
           <div className="mt-6">
             <Tabs
