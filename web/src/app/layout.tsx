@@ -31,7 +31,8 @@ export const metadata: Metadata = {
   },
   description,
   applicationName: site.shortName,
-  icons: { apple: "/apple-touch-icon.png" },
+  // The Crystal flame (src/app/favicon.ico and icon.png); larger home screen icons are in public/.
+  icons: { icon: [{ url: "/icon.png", type: "image/png", sizes: "256x256" }], apple: "/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "OAUSTECH Training", statusBarStyle: "default" },
   openGraph: {
     type: "website",
