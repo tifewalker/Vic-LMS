@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
-import { ASSESSMENT_COLUMNS, CLASS_COLUMNS, idParam, programmeAccess, programmePeople } from "../lib/access.js";
+import { ASSESSMENT_COLUMNS, CLASS_COLUMNS, idParam, inAttendanceWindow, programmeAccess, programmePeople } from "../lib/access.js";
 import { fileExists, fileMeta, signedDownload, signedUpload, submissionPrefix } from "../lib/files.js";
 import { embed } from "../lib/invites.js";
 import { isLive } from "../lib/moderation.js";
@@ -129,6 +129,17 @@ learnRouter.get("/classes/:id", async (req, res) => {
     admin.from("assessments").select(ASSESSMENT_COLUMNS).eq("class_id", id).eq("published", true).order("due_at", { nullsFirst: false }),
   ]);
   res.json({ class: cls, people, assessments: await withMine(req.profile!.id, assessments ?? []), can_teach: false });
+});
+
+/** Attendance check-in: the class page calls this on opening and every 2 minutes while open. */
+learnRouter.post("/classes/:id/attend", async (req, res) => {
+  const id = idParam(req.params.id, res);
+  if (!id) return;
+  const { data: cls } = await admin.from("classes").select("programme_id, starts_at, ends_at").eq("id", id).maybeSingle();
+  if (!(await enrolled(req, res, cls?.programme_id)) || !cls) return;
+  if (!inAttendanceWindow(cls)) return res.json({ recorded: false });
+  const { error } = await admin.rpc("record_attendance", { p_class: id, p_student: req.profile!.id });
+  res.json({ recorded: !error });
 });
 
 learnRouter.get("/assessments/:id", async (req, res) => {

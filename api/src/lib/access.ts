@@ -40,6 +40,13 @@ export const zodMessage = (e: z.ZodError) => e.issues.map((i) => i.message).join
 /** Columns of `classes` that are safe for everyone. Zoom details live in class_tutor_links. */
 export const CLASS_COLUMNS = "id, programme_id, title, description, starts_at, ends_at, youtube_url, youtube_id, recording_url, recording_id, live_mode, status, topic, facilitator, created_at";
 
+/** Students count as joined from this long before a class starts until this long after it ends. */
+export const ATTENDANCE_MARGIN_MS = 15 * 60 * 1000;
+
+/** True while a student opening the class counts as attending it. */
+export const inAttendanceWindow = (c: { starts_at: string; ends_at: string }, now = Date.now()) =>
+  now >= Date.parse(c.starts_at) - ATTENDANCE_MARGIN_MS && now <= Date.parse(c.ends_at) + ATTENDANCE_MARGIN_MS;
+
 export const ASSESSMENT_COLUMNS =
   "id, programme_id, class_id, title, instructions, attachment_path, due_at, max_score, mode, published, created_at";
 

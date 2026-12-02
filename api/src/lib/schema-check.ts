@@ -27,6 +27,7 @@ const probes: { migration: string; table: string; columns: string }[] = [
   { migration: "20261125020000_class_reminders", table: "classes", columns: "reminder_sent_at" },
   { migration: "20261130000000_phase1_timetable", table: "classes", columns: "facilitator" },
   { migration: "20261130000000_phase1_timetable", table: "class_tutors", columns: "class_id, tutor_id" },
+  { migration: "20261202000000_class_attendance", table: "class_attendance", columns: "first_seen_at, last_seen_at, pings" },
 ];
 
 /**

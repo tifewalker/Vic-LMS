@@ -322,6 +322,43 @@ teachRouter.post("/assessments/:id/release", async (req, res) => {
   res.json({ released });
 });
 
+/** Who joined a class: every student on the course, joined first. Tutors of the course and admins. */
+teachRouter.get("/classes/:id/attendance", async (req, res) => {
+  const id = idParam(req.params.id, res, "Class not found.");
+  if (!id) return;
+  const { data: cls } = await admin.from("classes").select("programme_id").eq("id", id).maybeSingle();
+  if (!(await teaches(req, res, cls?.programme_id))) return;
+  const [{ data: students, error }, { data: seen }] = await Promise.all([
+    admin
+      .from("programme_students")
+      .select("student:students!inner(profile_id, matric_no, level, department, profile:profiles!inner(full_name, email))")
+      .eq("programme_id", cls!.programme_id),
+    admin.from("class_attendance").select("student_id, first_seen_at, last_seen_at, pings").eq("class_id", id),
+  ]);
+  if (error) return res.status(500).json({ error: "Could not load attendance." });
+  const byStudent = new Map((seen ?? []).map((a) => [a.student_id, a]));
+  const rows = (students ?? []).map((r) => {
+    const s = embed<{ profile_id: string; matric_no: string; level: number | null; department: string | null; profile: unknown }>(r.student);
+    const p = embed<{ full_name: string; email: string }>(s.profile);
+    const a = byStudent.get(s.profile_id);
+    return {
+      id: s.profile_id,
+      full_name: p.full_name,
+      email: p.email,
+      matric_no: s.matric_no,
+      level: s.level,
+      department: s.department,
+      joined: Boolean(a),
+      first_seen_at: a?.first_seen_at ?? null,
+      last_seen_at: a?.last_seen_at ?? null,
+      // Each check-in is about 2 minutes on the class page.
+      minutes: a ? a.pings * 2 : 0,
+    };
+  });
+  rows.sort((x, y) => Number(y.joined) - Number(x.joined) || x.full_name.localeCompare(y.full_name));
+  res.json({ students: rows, joined: rows.filter((r) => r.joined).length, total: rows.length });
+});
+
 /* Cross-programme lists for the sidebar pages. Admins see every programme. */
 async function scope(req: Request): Promise<string[] | null> {
   return isAdmin(req.profile!) ? null : await tutorProgrammeIds(req.profile!.id);

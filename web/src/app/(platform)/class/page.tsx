@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Announcements } from "@/components/platform/Announcements";
 import { AssessmentForm } from "@/components/platform/AssessmentForm";
 import { AssessmentTable } from "@/components/platform/AssessmentTable";
+import { ClassAttendance, useAttendanceCheckIn } from "@/components/platform/ClassAttendance";
 import { Discussion } from "@/components/platform/Discussion";
 import { useLiveMessages, usePolls, type Poll } from "@/components/platform/live/data";
 import { classPhase, Player, useNow } from "@/components/platform/live/Player";
@@ -27,9 +28,9 @@ import { formatClassTime } from "@/lib/dates";
 import type { Assessment, ClassItem, People, StudentAssessment } from "@/lib/types";
 
 type Data = { class: ClassItem; people: People; assessments: (Assessment | StudentAssessment)[]; can_teach: boolean };
-type MainTab = "about" | "materials" | "assessments" | "recording";
+type MainTab = "about" | "materials" | "assessments" | "recording" | "attendance";
 type LiveTab = "qa" | "polls";
-type MobileTab = LiveTab | "about" | "materials" | "assessments";
+type MobileTab = LiveTab | "about" | "materials" | "assessments" | "attendance";
 
 /* ---------- Viewport helpers ---------- */
 
@@ -193,6 +194,9 @@ function LiveClass({ data, reload }: { data: Data; reload: () => void }) {
   // Tutors and admins always get live updates; students follow the class's live mode.
   const realtime = teach || c.live_mode !== "light";
 
+  // Students check in while the class page is open, so tutors and admins can see who joined.
+  useAttendanceCheckIn(c.id, isStudent);
+
   const messages = useLiveMessages({ base, classId: c.id, realtime, seesHidden: isAdmin });
   const polls = usePolls({ base, classId: c.id, realtime, manager: teach });
 
@@ -252,6 +256,7 @@ function LiveClass({ data, reload }: { data: Data; reload: () => void }) {
   );
   const materials = <Materials base={base} programmeId={c.programme_id} classId={c.id} canTeach={teach} />;
   const assessments = <AssessmentsTab data={data} isStudent={isStudent} onChange={reload} />;
+  const attendance = <ClassAttendance classId={c.id} />;
 
   if (desktop) {
     return (
@@ -292,6 +297,7 @@ function LiveClass({ data, reload }: { data: Data; reload: () => void }) {
                 { id: "materials", label: "Materials" },
                 { id: "assessments", label: "Assessments", count: data.assessments.length },
                 { id: "recording", label: "Recording" },
+                ...(teach ? [{ id: "attendance" as const, label: "Attendance" }] : []),
               ]}
             />
           </div>
@@ -300,6 +306,7 @@ function LiveClass({ data, reload }: { data: Data; reload: () => void }) {
             {mainTab === "materials" ? materials : null}
             {mainTab === "assessments" ? assessments : null}
             {mainTab === "recording" ? <RecordingTab cls={c} teach={teach} onSaved={reload} /> : null}
+            {mainTab === "attendance" && teach ? attendance : null}
           </div>
         </div>
 
@@ -345,6 +352,7 @@ function LiveClass({ data, reload }: { data: Data; reload: () => void }) {
             { id: "about", label: "About" },
             { id: "materials", label: "Materials" },
             { id: "assessments", label: "Assessments", count: data.assessments.length },
+            ...(teach ? [{ id: "attendance" as const, label: "Joined" }] : []),
           ]}
         />
       )}
@@ -352,9 +360,9 @@ function LiveClass({ data, reload }: { data: Data; reload: () => void }) {
       <div role="tabpanel" aria-labelledby={`m-tab-${mobileTab}`} className="min-h-0 flex-1">
         {mobileTab === "qa" ? qa : null}
         {mobileTab === "polls" ? pollsPanel : null}
-        {mobileTab === "about" || mobileTab === "materials" || mobileTab === "assessments" ? (
+        {mobileTab === "about" || mobileTab === "materials" || mobileTab === "assessments" || (mobileTab === "attendance" && teach) ? (
           <div className="h-full overflow-y-auto overscroll-contain px-4 py-5">
-            {mobileTab === "about" ? about : mobileTab === "materials" ? materials : assessments}
+            {mobileTab === "about" ? about : mobileTab === "materials" ? materials : mobileTab === "attendance" ? attendance : assessments}
           </div>
         ) : null}
       </div>
