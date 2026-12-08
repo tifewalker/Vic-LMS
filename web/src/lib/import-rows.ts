@@ -59,8 +59,8 @@ export function checkSheet(sheet: unknown[][]): PreviewRow[] {
     const problems: string[] = [];
 
     if (!matric_no) problems.push("Matric or registration number is missing.");
-    // Same rule as the API: the matric (or registration) number is the first password, which needs 6 characters.
-    else if (matric_no.length < 6) problems.push("Matric or registration number is too short to use as a password (at least 6 characters).");
+    // Same rule as the API: any length up to 30 characters, digits, letters or both.
+    else if (matric_no.length > 30) problems.push("Matric or registration number is too long (at most 30 characters).");
     if (!full_name) problems.push("Full name is missing.");
     if (!email) problems.push("Email is missing.");
     else if (!EMAIL.test(email)) problems.push("Email is not valid.");

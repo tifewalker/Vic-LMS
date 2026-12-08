@@ -3,7 +3,7 @@ import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { env } from "../env.js";
 import { createAccount } from "../lib/accounts.js";
-import { normaliseMatric, parseIdentifier } from "../lib/identifier.js";
+import { normaliseMatric, parseIdentifier, studentPassword } from "../lib/identifier.js";
 import { one } from "../lib/invites.js";
 import { validateRows } from "../lib/rows.js";
 import { requireAuth } from "../middleware/auth.js";
@@ -69,9 +69,10 @@ authRouter.post("/login", byIp(30), loginByIdentifier, async (req, res) => {
   // Students' first password is their matric number, stored uppercase without spaces. Accept it
   // typed the way the matric login is (any case, stray spaces) by trying the normalised form once,
   // whether they log in with their matric number or their email.
-  const normalised = normaliseMatric(body.data.password);
-  if ((error || !data.session) && account.role === "student" && normalised !== body.data.password) {
-    ({ data, error } = await signIn(normalised));
+  // A number shorter than 6 characters is stored padded (see studentPassword).
+  const stored = studentPassword(normaliseMatric(body.data.password));
+  if ((error || !data.session) && account.role === "student" && stored !== body.data.password) {
+    ({ data, error } = await signIn(stored));
   }
   if (error || !data.session) return res.status(401).json({ error: LOGIN_ERROR });
 
@@ -92,7 +93,7 @@ const MATRIC_CHARS = /^[A-Z0-9/.\-]+$/;
 const registerBody = z.object({
   full_name: z.string().max(200),
   email: z.string().max(254),
-  matric_no: z.string().max(60),
+  matric_no: z.string().max(100),
   department: z.string().max(200),
   level: z.union([z.number(), z.string()]),
   phone: z.string().max(40),
@@ -127,7 +128,7 @@ authRouter.post("/register", byIp(40), async (req, res) => {
       .json({ error: "This matric or registration number is already registered. Log in instead, or contact the programme team if it is not yours." });
   }
 
-  const created = await createAccount({ role: "student", ...row, password: row.matric_no });
+  const created = await createAccount({ role: "student", ...row, password: studentPassword(row.matric_no) });
   if (!created.ok) {
     const dup = /already/i.test(created.reason);
     return res.status(dup ? 409 : 500).json({ error: dup ? `${created.reason} Log in instead.` : "Could not create your account. Please try again." });

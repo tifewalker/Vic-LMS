@@ -37,10 +37,15 @@ test("garbage input does not throw", () => {
   assert.equal(errors.length, 3);
 });
 
-test("matric numbers shorter than 6 characters are flagged, since they are the first password", () => {
-  const { valid, errors } = validateRows([{ matric_no: "A12", full_name: "A", email: "a@example.com" }]);
-  assert.equal(valid.length, 0);
-  assert.deepEqual(errors[0], { row: 1, messages: ["Matric or registration number is too short to use as a password (at least 6 characters)."] });
+test("matric and registration numbers of any length up to 30 are accepted, digits or letters", () => {
+  const { valid } = validateRows([
+    { matric_no: "A12", full_name: "A", email: "a@example.com" },
+    { matric_no: "20240123", full_name: "B", email: "b@example.com" },
+    { matric_no: "ABCDEFGHIJKLMNOPQRST", full_name: "C", email: "c@example.com" },
+  ]);
+  assert.equal(valid.length, 3);
+  const { errors } = validateRows([{ matric_no: "1".repeat(31), full_name: "D", email: "d@example.com" }]);
+  assert.deepEqual(errors[0], { row: 1, messages: ["Matric or registration number is too long (at most 30 characters)."] });
 });
 
 test("department and level are optional, and level accepts 300, 300L or 300 Level", () => {

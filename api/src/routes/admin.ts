@@ -2,7 +2,7 @@ import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { createAccount, existingEmails, existingMatrics } from "../lib/accounts.js";
-import { normaliseEmail } from "../lib/identifier.js";
+import { normaliseEmail, studentPassword } from "../lib/identifier.js";
 import { one } from "../lib/invites.js";
 import { validateRows } from "../lib/rows.js";
 import { passwordProblems } from "../lib/tokens.js";
@@ -67,7 +67,7 @@ adminRouter.post("/students/import", importLimiter, async (req, res) => {
       continue;
     }
     // A student's first password is their matric number, as stored (trimmed, uppercase).
-    const result = await createAccount({ role: "student", ...r, password: r.matric_no });
+    const result = await createAccount({ role: "student", ...r, password: studentPassword(r.matric_no) });
     if (result.ok) {
       created++;
       createdIds.push(result.profileId);
@@ -195,7 +195,7 @@ adminRouter.post("/users/:id/password", async (req, res) => {
     return res.status(403).json({ error: "Only a super admin can change an admin's password." });
   }
   const matric = (one(target.students as unknown as { matric_no: string }[]) ?? null)?.matric_no ?? null;
-  const password = body.data.password ?? (target.role === "student" ? matric : null);
+  const password = body.data.password ?? (target.role === "student" && matric ? studentPassword(matric) : null);
   if (!password) return res.status(400).json({ error: "Enter a new password." });
 
   const { error } = await admin.auth.admin.updateUserById(id.data, { password });
