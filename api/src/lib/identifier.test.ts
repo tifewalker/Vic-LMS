@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { normaliseMatric, parseIdentifier } from "./identifier.js";
+import { normaliseMatric, parseIdentifier, studentPassword } from "./identifier.js";
 
 test("emails are trimmed and lowercased", () => {
   assert.deepEqual(parseIdentifier("  Ada.Obi@Example.COM "), { kind: "email", value: "ada.obi@example.com" });
@@ -22,4 +22,10 @@ test("empty input is rejected", () => {
 
 test("normaliseMatric", () => {
   assert.equal(normaliseMatric(" eng/21/0042\t"), "ENG/21/0042");
+});
+
+test("studentPassword pads numbers shorter than 6 characters and leaves longer ones alone", () => {
+  assert.equal(studentPassword("123"), "123###");
+  assert.equal(studentPassword("ABCDEF"), "ABCDEF");
+  assert.equal(studentPassword("OAUSTECH/26/0001"), "OAUSTECH/26/0001");
 });

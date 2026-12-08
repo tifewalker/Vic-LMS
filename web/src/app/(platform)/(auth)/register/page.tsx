@@ -32,7 +32,7 @@ function check(f: Form) {
   if (!f.sex) errors.sex = "Choose your sex.";
   const m = cleanMatric(f.matric_no);
   if (!m) errors.matric_no = "Enter your matric number, or your registration number if you are in 100 Level.";
-  else if (m.length < 6) errors.matric_no = "This number must be at least 6 characters.";
+  else if (m.length > 30) errors.matric_no = "This number must be 30 characters or fewer.";
   else if (!/^[A-Z0-9/.-]+$/.test(m)) errors.matric_no = "Use only letters, numbers and the characters / - .";
   if (!f.department.trim()) errors.department = "Enter your department.";
   else if (f.department.trim().length > 120) errors.department = "Department must be 120 characters or fewer.";

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { normaliseEmail, normaliseMatric } from "./identifier.js";
+import { MATRIC_MAX, normaliseEmail, normaliseMatric } from "./identifier.js";
 
 /**
  * Validation for bulk student import rows. The web app runs the same rules in the
@@ -75,9 +75,9 @@ export function validateRows(input: unknown[]): { valid: (ImportRow & { row: num
     const messages: string[] = [];
 
     if (!matric) messages.push("Matric or registration number is missing.");
-    else if (matric.length > 40) messages.push("Matric or registration number is too long.");
-    // The matric (or registration) number is the student's first password, and passwords need at least 6 characters.
-    else if (matric.length < 6) messages.push("Matric or registration number is too short to use as a password (at least 6 characters).");
+    // Any length from 1 character up to MATRIC_MAX: digits only, letters only or a mix. Short numbers
+    // still work as the first password (see studentPassword).
+    else if (matric.length > MATRIC_MAX) messages.push(`Matric or registration number is too long (at most ${MATRIC_MAX} characters).`);
     if (!name) messages.push("Full name is missing.");
     else if (name.length > 120) messages.push("Full name is too long.");
     if (!email) messages.push("Email is missing.");

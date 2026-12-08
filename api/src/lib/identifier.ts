@@ -19,6 +19,19 @@ export function normaliseMatric(matric: string): string {
   return matric.trim().toUpperCase().replace(/\s+/g, "");
 }
 
+/** Longest matric or registration number accepted. */
+export const MATRIC_MAX = 30;
+
+/**
+ * The auth password stored for a student whose password is their matric (or registration)
+ * number. Supabase needs at least 6 characters, so a shorter number is padded with "#", which
+ * can never appear in a matric number. The student still types just the number; the login
+ * applies the same padding.
+ */
+export function studentPassword(matric: string): string {
+  return matric.padEnd(6, "#");
+}
+
 export function parseIdentifier(raw: string): Identifier | null {
   const value = raw.trim();
   if (!value) return null;
